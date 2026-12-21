@@ -293,20 +293,22 @@ impl Ui {
             ),
         );
 
+        let window_title_args = [
+            "expand('%:p')",
+            "getcwd()",
+            "argidx()",
+            "argc()",
+            "&modified",
+            "&modifiable",
+            "win_gettype()",
+            "&buftype",
+        ];
+
         // Autocmds we want to run when starting
         let mut autocmds = vec![
             state.subscribe(
-                SubscriptionKey::from("BufEnter,BufFilePost,BufModifiedSet,DirChanged"),
-                &[
-                    "expand('%:p')",
-                    "getcwd()",
-                    "argidx()",
-                    "argc()",
-                    "&modified",
-                    "&modifiable",
-                    "win_gettype()",
-                    "&buftype",
-                ],
+                SubscriptionKey::from("BufEnter,BufFilePost,DirChanged"),
+                &window_title_args,
                 glib::clone!(
                     #[weak]
                     comps_ref,
@@ -372,11 +374,38 @@ impl Ui {
         shell.set_nvim_started_cb(Some(glib::clone!(
             #[strong]
             file_browser_ref,
+            #[weak]
+            comps_ref,
             #[strong(rename_to = plug_manager)]
             self.plug_manager,
             #[strong(rename_to = files_list)]
             self.open_paths,
             move || {
+                let state = state_ref.borrow();
+                let nvim = state.nvim().expect("Neovim session should be initialized");
+
+                // Neovim 0.13 replaced BufModifiedSet with OptionSet modified.
+                let has_buf_modified_set = nvim
+                    .block_timeout(nvim.eval("exists('##BufModifiedSet')"))
+                    .ok_and_report()
+                    .and_then(|value| value.as_i64())
+                    .is_some_and(|value| value > 0);
+                let modified_event = if has_buf_modified_set {
+                    SubscriptionKey::from("BufModifiedSet")
+                } else {
+                    SubscriptionKey::with_pattern("OptionSet", "modified")
+                };
+                autocmds.push(state.subscribe(
+                    modified_event,
+                    &window_title_args,
+                    glib::clone!(
+                        #[weak]
+                        comps_ref,
+                        move |args| update_window_title(&comps_ref, args)
+                    ),
+                ));
+                drop(state);
+
                 Ui::nvim_started(
                     &state_ref.borrow(),
                     &plug_manager,
