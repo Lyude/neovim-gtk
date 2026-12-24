@@ -111,16 +111,17 @@ jobs:
 
       - uses: msys2/setup-msys2@v2
         with:
+          msystem: UCRT64
           update: true
           install: >-
-            mingw-w64-x86_64-gtk4
-            mingw-w64-x86_64-binutils
-            mingw-w64-x86_64-gcc
-            mingw-w64-x86_64-rust
-            mingw-w64-x86_64-atk
-            mingw-w64-x86_64-pango
-            mingw-w64-x86_64-glib2
-            mingw-w64-x86_64-pkg-config
+            mingw-w64-ucrt-x86_64-gtk4
+            mingw-w64-ucrt-x86_64-binutils
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-rust
+            mingw-w64-ucrt-x86_64-atk
+            mingw-w64-ucrt-x86_64-pango
+            mingw-w64-ucrt-x86_64-glib2
+            mingw-w64-ucrt-x86_64-pkg-config
 
       - uses: Swatinem/rust-cache@v2
 
